@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""500彩票网 赛果抓取（竞彩官方赛果接口被 403 时的备援源，2026-12-07）
+"""500彩票网 赛果抓取（竞彩官方赛果接口被 403 时的备援源，2026-12-07；**2026-12-09 已停用，改用 fetch_mygoal.py results**）
 用法：python3 fetch_results_500.py 2026-12-07 [关键词1 关键词2 ...]
   日期=500 的北京日期（凌晨场次归次日）；不给关键词则输出该日全部已完场
 口径：只取状态为"完"的行；同时给全场与半场比分；半场/全场两个数字都来自页面
@@ -31,6 +31,12 @@ def results(date):
 
 
 def main():
+    """2026-12-09 起停用：用户决定放弃 500 彩票网。赛果备援改用 python3 fetch_mygoal.py results <销售日>"""
+    raise SystemExit("fetch_results_500.py 已停用（2026-12-09，放弃 500 彩票网）。赛果备援请改用：\n"
+                     "  python3 fetch_mygoal.py results 2026-12-08     # 该销售日全部场次的全场与半场比分")
+
+
+def _main_disabled():
     date = sys.argv[1]
     kws = sys.argv[2:]
     rows = results(date)

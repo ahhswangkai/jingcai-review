@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""500彩票网 市场锚抓取（备援源，2026-12-07）
+"""500彩票网 市场锚抓取（备援源，2026-12-07；**2026-12-09 已停用，入口 main() 只报错退出，见 SKILL 第 53 条**）
+保留下来的、仍被其它脚本 import 的函数：curl / medians_1x2 / medians_ou / medians_ah / cells
+以下为停用前的原说明：
 betexplorer 限流/不可得时的第二平台。用法：
   1) python3 fetch_jc.py /tmp/jc_today.json        # 先拿竞彩场次（脚本会自动读它）
   2) python3 fetch_500.py [输出json]               # 默认 /tmp/market_500.json
@@ -158,6 +160,16 @@ def cells(x, a):
 
 
 def main():
+    """2026-12-09 起停用：用户决定放弃 500 彩票网（整站反爬校验页持续）。本文件只保留下面的口径函数供其它脚本 import。"""
+    raise SystemExit("fetch_500.py 已停用（2026-12-09，放弃 500 彩票网）。\n"
+                     "  市场锚：python3 fetch_zgzcw.py <out.json> <jc.json>（欧赔/亚盘/大小球，多家中位）\n"
+                     "          python3 fetch_okooo.py market <out.json> 周三（交易所挂牌与成交）\n"
+                     "          JC_DAY=周三 python3 fetch_market.py <out.json>（大小球梯子与交易所价）\n"
+                     "  交叉核对：python3 fetch_mygoal.py check <足彩网json>\n"
+                     "  赛果：    python3 fetch_mygoal.py results <销售日>")
+
+
+def _main_disabled():
     out_path = sys.argv[1] if len(sys.argv) > 1 else "/tmp/market_500.json"
     date = sys.argv[2] if len(sys.argv) > 2 else None
     jc_path = "/tmp/jc_today.json"

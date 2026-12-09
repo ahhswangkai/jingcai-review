@@ -1,8 +1,8 @@
 """总进球（TTG）专用扫描：三种概率口径取区间
-  A. 泊松：500 大小指数反解的 λ
+  A. 泊松：主源（足彩网等多家中位）大小球反解的 λ
   B. 泊松：betexplorer 大小球反解的 λ
-  C. 市场梯子差分：P(k球) = P(大 k-0.5) - P(大 k+0.5)，分别用 BE 中位、BE 交易所、500 大小球（不依赖泊松形状）
-用法：python3 scan_ttg.py <500.json> <be.json> <jc.json> [周一|周二]
+  C. 市场梯子差分：P(k球) = P(大 k-0.5) - P(大 k+0.5)，分别用 BE 中位、BE 交易所、主源大小球（不依赖泊松形状）
+用法：python3 scan_ttg.py <主源json> <be.json> <jc.json> [周一|周二]
 """
 import json, sys
 from math import exp, factorial
@@ -78,10 +78,10 @@ for m in rows:
     if g and g.get("daxiao"):
         l5 = fit_lambda(g["daxiao"])
         if l5:
-            dists.append([pois(l5, k) for k in range(7)] + [1 - sum(pois(l5, k) for k in range(7))]); names.append(f"泊松λ500={l5}"); oks.append([True] * 8)
+            dists.append([pois(l5, k) for k in range(7)] + [1 - sum(pois(l5, k) for k in range(7))]); names.append(f"泊松λ主源={l5}"); oks.append([True] * 8)
         d, ok = ladder_dist(g["daxiao"])
         if any(ok):
-            dists.append(d); names.append("500梯子差分"); oks.append(ok)
+            dists.append(d); names.append("主源梯子差分"); oks.append(ok)
     if b and b.get("ou"):
         lb = fit_lambda(b["ou"])
         if lb:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""用 500 备援源的市场锚算竞彩各池 EV（2026-12-07）
-用法：python3 fetch_jc.py && python3 fetch_500.py && python3 ev_from_500.py
+"""用备援源的市场锚算竞彩各池 EV（2026-12-07；文件名沿用，500 彩票网已于 2026-12-09 停用）
+用法：python3 fetch_jc.py && python3 fetch_zgzcw.py && python3 ev_from_500.py <足彩网json>
 口径：
   - 让球格：主不胜 z 取 1X2 去水(p_d+p_a)；恰净胜 y 由亚指主流盘口覆盖概率反解；其余为净胜≥w+1
             竞彩让球线与市场主流盘口不同时，按竞彩线对应的格取（让-1 ⇒ 让负=z/让平=y(若w=1)）

@@ -25,7 +25,7 @@ ALL=[]
 for m in rows:
     no=m["matchNumStr"][-3:]; g=mk.get(no) or mk.get(m["matchNumStr"]); b=be.get(no)
     if not g or not b or not b.get("median"):
-        print(f"\n==== {m['matchNumStr']} 缺数据（500={'有' if g else '无'} BE={'有' if b and b.get('median') else '无'}），跳过"); continue
+        print(f"\n==== {m['matchNumStr']} 缺数据（主源={'有' if g else '无'} BE={'有' if b and b.get('median') else '无'}），跳过"); continue
     if not {k:v for k,v in (b.get("ou") or {}).items() if v.get("p_over")} and not {k:v for k,v in ((g.get("daxiao") or {})).items() if v.get("p_over")}:
         print(f"\n==== {m['matchNumStr']} 两个来源都没有大小球数据，跳过"); continue
     x5=devig(g["ouzhi"]["h"],g["ouzhi"]["d"],g["ouzhi"]["a"]); xb=devig(b["median"]["h"],b["median"]["d"],b["median"]["a"])
@@ -33,16 +33,16 @@ for m in rows:
     x5e=devig(*ex5) if ex5 else None; xbe=devig(*exb[0]) if exb else None
     a5=g.get("yazhi"); ou5=g.get("daxiao") or {}; oub=b["ou"]; ahb=b.get("ah_probs") or {}
     notes=[]
-    if not ou5:      # 第一来源没有大小球（500 抓空 / 澳客无此项）→ λ 改用 BE，不能拿空表去拟合
+    if not ou5:      # 第一来源没有大小球（主源抓空 / 该源无大小球）→ λ 改用 BE，不能拿空表去拟合
         ou5=oub; notes.append("第一来源无大小球，其 λ 改用 BE 大小球")
     if not a5:
         notes.append("第一来源无亚盘，改用 BE 主流盘口")
     if not a5 and not ahb:
         print(f"\n==== {m['matchNumStr']} 缺亚盘数据，跳过"); continue
     # BE 亚盘页是"每家公司 × 全部盘口"的梯子，各线行数 n 不代表家数；主流盘口=水位最接近对开的那条线（客方覆盖概率最接近 0.5）
-    # 方向校验：500 为主让而 BE 梯子没有任何负盘（或反之），说明 BE 读到的不是亚盘表（如 007 读成大小球表）→ BE 亚盘作废
+    # 方向校验：主源为主让而 BE 梯子没有任何负盘（或反之），说明 BE 读到的不是亚盘表（如 007 读成大小球表）→ BE 亚盘作废
     if ahb and a5 and ((a5["line"] > 0 and not any(float(k) < 0 for k in ahb)) or (a5["line"] < 0 and not any(float(k) > 0 for k in ahb))):
-        print("   [注] BE 亚盘表方向异常（疑读成大小球表），改用 500 亚指"); ahb = {}
+        print("   [注] BE 亚盘表方向异常（疑读成大小球表），改用主源亚指"); ahb = {}
     def pick(key):
         # 取覆盖概率 0.5 两侧相邻的两条线：均为非整数线时线性插值求"对开"有效盘口；含整数线（走盘被剔除，概率口径不同）则只取最近的一条线
         c=sorted((float(k),v[key]) for k,v in ahb.items() if v.get(key) is not None)
@@ -60,12 +60,12 @@ for m in rows:
         mainbe=(k,{"line":-float(k),"away_cover":0.5}, {"line":-float(ke),"away_cover":0.5} if ke else None)
     oube_ex={k:{"p_over":v["ex_p_over"]} for k,v in oub.items() if v.get("ex_p_over")}
     a_base=a5 if (a5 and a5.get("n",0)>=3) else (mainbe[1] if mainbe else a5)
-    variants=[("500中位",x5,a_base,ou5),("BE中位",xb,mainbe[1] if mainbe else a_base,oub)]
-    if x5e: variants.append(("500交易所",x5e,(mainbe[2] or mainbe[1]) if mainbe else a_base,oube_ex if len(oube_ex)>=8 else oub))
+    variants=[("主源中位",x5,a_base,ou5),("BE中位",xb,mainbe[1] if mainbe else a_base,oub)]
+    if x5e: variants.append(("主源交易所",x5e,(mainbe[2] or mainbe[1]) if mainbe else a_base,oube_ex if len(oube_ex)>=8 else oub))
     if xbe: variants.append(("BE交易所",xbe,(mainbe[2] or mainbe[1]) if mainbe else a_base,oube_ex if len(oube_ex)>=8 else oub))
     lam5=fit_lambda(ou5); lamb=fit_ou(oub)
-    a_desc=(f"500:{a5['line']} 客覆盖{a5['away_cover']:.3f}(n{a5['n']})" if a5 else "500:无")
-    print(f"\n==== {m['matchNumStr']} {g['home']}v{g['away']} {g['time'][6:]} | λ总 500={lam5} BE={lamb[0]} | 1X2 500中位 {g['ouzhi']['h']}/{g['ouzhi']['d']}/{g['ouzhi']['a']} BE中位 {b['median']['h']}/{b['median']['d']}/{b['median']['a']} 交易所 {ex5} / {exb[0] if exb else None} | 亚指主让 {a_desc}  BE{'主让' if mainbe and mainbe[0].startswith('-') else '主受让'}{abs(float(mainbe[0])) if mainbe else '-'}(对开插值) 交易所{'主让' if mainbe and mainbe[2] and mainbe[2]['line']>0 else ('主受让' if mainbe and mainbe[2] else '')}{abs(mainbe[2]['line']) if mainbe and mainbe[2] else '-'}")
+    a_desc=(f"主源:{a5['line']} 客覆盖{a5['away_cover']:.3f}(n{a5['n']})" if a5 else "主源:无")
+    print(f"\n==== {m['matchNumStr']} {g['home']}v{g['away']} {g['time'][6:]} | λ总 主源={lam5} BE={lamb[0]} | 1X2 主源中位 {g['ouzhi']['h']}/{g['ouzhi']['d']}/{g['ouzhi']['a']} BE中位 {b['median']['h']}/{b['median']['d']}/{b['median']['a']} 交易所 {ex5} / {exb[0] if exb else None} | 亚指主让 {a_desc}  BE{'主让' if mainbe and mainbe[0].startswith('-') else '主受让'}{abs(float(mainbe[0])) if mainbe else '-'}(对开插值) 交易所{'主让' if mainbe and mainbe[2] and mainbe[2]['line']>0 else ('主受让' if mainbe and mainbe[2] else '')}{abs(mainbe[2]['line']) if mainbe and mainbe[2] else '-'}")
     had,hh,ttg,crs=m.get("had") or {},m.get("hhad") or {},m.get("ttg") or {},m.get("crs") or {}
     gl=int(float(hh.get("goalLine",0)))
     res={}; info=[]
@@ -97,7 +97,7 @@ for m in rows:
                 ps=[m2[(i,j)] for m2 in res["_mat"]]; cells.append((k,float(crs[k]),min(ps),max(ps)))
     top=sorted(cells,key=lambda c:-c[3]*c[1])[:3]
     print("   比分最优 " + " | ".join(f"{c[0][1:3]}:{c[0][4:6]}@{c[1]:g} EV {c[2]*c[1]*100-100:+.0f}~{c[3]*c[1]*100-100:+.0f}%(p{c[2]*100:.1f}%~{c[3]*100:.1f}%)" for c in top)+f" | 最高口径为正 {sum(1 for c in cells if c[3]*c[1]>1)}/{len(cells)}")
-    print("   " + " ; ".join(info) + (" ｜[注] 500 亚指不足 3 家，'500中位'口径改用 BE 主流盘口" if (not a5 or a5.get("n",0)<3) else "") + (" ｜[注] " + "；".join(notes) if notes else ""))
+    print("   " + " ; ".join(info) + (" ｜[注] 主源亚指不足 3 家，'主源中位'口径改用 BE 主流盘口" if (not a5 or a5.get("n",0)<3) else "") + (" ｜[注] " + "；".join(notes) if notes else ""))
     def cell(dd, name, c):
         return {"odds": float(dd[c]), "p_min": min(res[name]), "p_max": max(res[name])} if dd.get(c) and name in res else None
     ALL.append({"no": m["matchNumStr"], "home": g["home"], "away": g["away"], "line": gl,
