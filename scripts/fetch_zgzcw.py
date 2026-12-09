@@ -5,6 +5,7 @@
 用法：
   python3 fetch_jc.py had,hhad,ttg,crs /tmp/jc_today.json     # 先拿竞彩场次
   python3 fetch_zgzcw.py [out.json] [jc.json]                 # 默认 /tmp/market_zz.json
+  自动配对拿不准（提示映射候选不止一个）时手工指定：ZZ_OVERRIDE="周三001=4669723" python3 fetch_zgzcw.py ...
   python3 fetch_zgzcw.py history <场次号|场次ID> [公司id=3]    # 该场赔率变化历史（亚盘/欧赔/大小球三张表）
 口径：
   - 口径函数直接 import fetch_500（中位、主流盘口、市场格反解），输出与 500 文件同构，可直接喂 scan_day.py / ev_from_500.py
@@ -13,7 +14,7 @@
   - 大小球每家只有一条主盘，所以 daxiao 通常只有一个盘口线
   - exchange 恒为 None（本接口不含交易所）
 """
-import json, re, statistics, subprocess, sys
+import json, os, re, statistics, subprocess, sys
 
 URL = "https://plzx.zgzcw.com/odds/oyzs_ajax.action"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
@@ -124,7 +125,10 @@ def main():
     res = {"source": "zgzcw", "issues": sorted(issues), "games": {}}
     for m in jc:
         no = m["matchNumStr"]
-        cands = [s for s in pool if s["MATCH_TIME"][11:16] == m["matchTime"][:5] and name_ok(m, s)]
+        # 自动配对拿不准时手工指定：ZZ_OVERRIDE="周三001=4669723,周四002=1234567"（等号右边是足彩网场次 ID）
+        ov = dict(x.split("=") for x in os.environ.get("ZZ_OVERRIDE", "").split(",") if "=" in x)
+        cands = [s for s in pool if str(s["ID"]) == ov.get(no)] if no in ov else \
+            [s for s in pool if s["MATCH_TIME"][11:16] == m["matchTime"][:5] and name_ok(m, s)]
         s = None
         if cands:
             # 同时辰候选可能不止一个（共享一个字即算宽松匹配）：优先取队名互相包含的；并列则不猜
