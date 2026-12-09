@@ -2,13 +2,13 @@
   A. 泊松：主源（足彩网等多家中位）大小球反解的 λ
   B. 泊松：betexplorer 大小球反解的 λ
   C. 市场梯子差分：P(k球) = P(大 k-0.5) - P(大 k+0.5)，分别用 BE 中位、BE 交易所、主源大小球（不依赖泊松形状）
-用法：python3 scan_ttg.py <主源json> <be.json> <jc.json> [周一|周二]
+用法：python3 scan_ttg.py <主源json> <be.json|-> <jc.json> [周一|周二]   # 第二参数给 "-" 表示不用 betexplorer（第55条）
 """
 import json, sys
 from math import exp, factorial
 
 mk = json.load(open(sys.argv[1]))["games"]
-be = json.load(open(sys.argv[2]))
+be = json.load(open(sys.argv[2])) if len(sys.argv) > 2 and sys.argv[2] not in ("-", "") else {}
 jc = json.load(open(sys.argv[3]))
 day = sys.argv[4] if len(sys.argv) > 4 else None
 rows = [m for d in jc["value"]["matchInfoList"] for m in d["subMatchList"] if (not day or m["matchNumStr"].startswith(day))]
