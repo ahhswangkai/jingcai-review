@@ -21,8 +21,16 @@ from itertools import product
 # ===== 当天终场比分（手工填写区）=====
 # 每场: "主:客", sources 至少2个独立来源, status 必须 "FT"
 SCORES = {
-    "周日009": {"score": "1:0", "sources": ["雷速", "直播吧"], "status": "FT"},
-    "周日022": {"score": "5:6", "sources": ["直播吧", "雷速"], "status": "FT"},
+    "周三001": {"score": "2:1", "sources": ["betexplorer", "美联社/路透"], "status": "FT"},
+    "周三002": {"score": "0:0", "sources": ["雷速体育", "网易欧冠综述"], "status": "FT"},
+    "周三003": {"score": "2:0", "sources": ["betexplorer", "雷速体育/懂球帝"], "status": "FT"},
+    "周三004": {"score": "1:1", "sources": ["雷速体育", "网易欧冠综述"], "status": "FT"},
+    "周三005": {"score": "2:2", "sources": ["雷速体育", "网易欧冠综述"], "status": "FT"},
+    "周三006": {"score": "4:0", "sources": ["雷速体育", "网易欧冠综述"], "status": "FT"},
+    "周三007": {"score": "0:1", "sources": ["雷速体育", "网易欧冠综述"], "status": "FT"},
+    "周三008": {"score": "1:2", "sources": ["雷速体育", "网易欧冠综述"], "status": "FT"},
+    "周三009": {"score": "2:1", "sources": ["雷速体育", "直播吧"], "status": "FT"},
+    "周三010": {"score": "1:1", "sources": ["betexplorer", "雷速体育"], "status": "FT"},
 }
 
 def parse_scores(scores):
