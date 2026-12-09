@@ -119,6 +119,8 @@ description: 竞彩足球每日复盘与战绩台账。每天复盘前一天竞�
 ```
 scripts/
 ├── fetch_jc.py      # 竞彩官方四池赔率（had/hhad/ttg/crs），真实让球线取 hhad.goalLine
+                      # 官方接口三次失败后自动改取 mygoal.top/api/calc/matches 镜像（同为官方计算器数据；12-09 实测 322 项赔率 0 差异），文件带 _source=mygoal-mirror
+                      # 镜像只有当日场次、没有在售状态与更新时间，队名是全名；--mirror 可强制只走镜像
 ├── fetch_market.py  # betexplorer 市场中位1X2 + 交易所价 + 大小球各盘口(ou) + 亚盘AH梯子（第二锚，用前先填GAMES路径；失败原因见 err/http 字段）
 ├── fetch_500.py     # 备援市场锚（第36条）：500彩票网 百家欧指中位 + 亚指主流盘口 + 大小指数，自动按时间/队名映射场次
 ├── ev_from_500.py   # 用500锚做1X2+亚指+大小球泊松联合拟合，输出让球/胜平负/总进球各格EV（两个口径取区间）
