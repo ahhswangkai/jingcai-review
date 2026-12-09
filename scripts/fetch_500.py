@@ -165,8 +165,7 @@ def main():
                      "  市场锚：python3 fetch_zgzcw.py <out.json> <jc.json>（欧赔/亚盘/大小球，多家中位）\n"
                      "          python3 fetch_okooo.py market <out.json> 周三（交易所挂牌与成交）\n"
                      "          JC_DAY=周三 python3 fetch_market.py <out.json>（大小球梯子与交易所价）\n"
-                     "  交叉核对：python3 fetch_mygoal.py check <足彩网json>\n"
-                     "  赛果：    python3 fetch_mygoal.py results <销售日>")
+                     "  赛果：    用 betexplorer、澳客等平台的比分页加战报做双源确认，再填入 settle.py")
 
 
 def _main_disabled():
