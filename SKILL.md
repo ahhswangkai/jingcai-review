@@ -115,6 +115,8 @@ scripts/
 │                      # python3 fetch_zgzcw.py /tmp/market_zz.json /tmp/jc_today.json
 │                      # python3 fetch_zgzcw.py history <场次ID> [公司id=3]   赔率变化历史
 │                      # 局限：公司名打码、无交易所、大小球每家只有一条主盘
+│                      # 竞彩简称与足彩网队名对不上（如"比亚韦"对"雅盖隆"）时会跳过该场，
+│                      # 用 ZZ_OVERRIDE="周四002=足彩网场次ID" 指定后重跑，不猜
 ├── scan_day.py      # 全池扫描：python3 scan_day.py <市场json> - <竞彩json> [周三]
 ├── scan_ttg.py      # 总进球扫描，参数与 scan_day.py 相同
 ├── ev_from_500.py   # 泊松联合拟合与各格期望值的口径函数（文件名沿用）
