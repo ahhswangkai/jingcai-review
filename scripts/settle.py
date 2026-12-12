@@ -25,6 +25,18 @@ SCORES = {
     "周六002": {"score": "0:1", "sources": ["懂球帝战报", "腾讯新闻战报", "goal.com 赛程赛果"], "status": "FT"},
     "周六003": {"score": "1:0", "sources": ["懂球帝战报", "stadiro", "sportscore", "直播吧战报"], "status": "FT"},
     "周六004": {"score": "2:1", "sources": ["网易战报", "唯彩看球（澳超官方赛果）"], "status": "FT"},
+    "周六005": {"score": "1:0", "sources": ["betexplorer 英冠赛果页", "腾讯新闻战报"], "status": "FT"},
+    "周六006": {"score": "3:3", "sources": ["betexplorer 西甲赛果页", "网易战报"], "status": "FT"},
+    "周六007": {"score": "0:0", "sources": ["腾讯新闻战报", "唯彩看球战报"], "status": "FT"},
+    "周六008": {"score": "4:2", "sources": ["betexplorer 德甲赛果页", "腾讯新闻战报"], "status": "FT"},
+    "周六009": {"score": "1:4", "sources": ["betexplorer 德甲赛果页", "网易战报"], "status": "FT"},
+    "周六010": {"score": "0:3", "sources": ["betexplorer 英超赛果页", "网易战报"], "status": "FT"},
+    "周六011": {"score": "0:2", "sources": ["betexplorer 英超赛果页", "网易战报"], "status": "FT"},
+    "周六012": {"score": "0:0", "sources": ["betexplorer 英超赛果页", "腾讯新闻战报"], "status": "FT"},
+    "周六013": {"score": "2:0", "sources": ["betexplorer 法甲赛果页", "新浪新闻战报"], "status": "FT"},
+    "周六014": {"score": "0:0", "sources": ["腾讯新闻战报", "网易战报"], "status": "FT", "note": "洲际杯半决赛常规时间 0:0，竞彩按 90 分钟结算"},
+    "周六015": {"score": "3:3", "sources": ["ESPN 记分板（FT）", "直播吧战报", "腾讯新闻战报"], "status": "FT"},
+    "周六016": {"score": "2:2", "sources": ["betexplorer 德甲赛果页", "ESPN 记分板（FT）", "腾讯新闻战报"], "status": "FT"},
 }
 
 def parse_scores(scores):
