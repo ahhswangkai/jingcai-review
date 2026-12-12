@@ -24,6 +24,7 @@ SCORES = {
     "周六001": {"score": "3:2", "sources": ["腾讯新闻战报", "懂球帝战报", "直播吧战报"], "status": "FT"},
     "周六002": {"score": "0:1", "sources": ["懂球帝战报", "腾讯新闻战报", "goal.com 赛程赛果"], "status": "FT"},
     "周六003": {"score": "1:0", "sources": ["懂球帝战报", "stadiro", "sportscore", "直播吧战报"], "status": "FT"},
+    "周六004": {"score": "2:1", "sources": ["网易战报", "唯彩看球（澳超官方赛果）"], "status": "FT"},
 }
 
 def parse_scores(scores):
