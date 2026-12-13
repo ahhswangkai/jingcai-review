@@ -37,6 +37,7 @@ SCORES = {
     "周六014": {"score": "0:0", "sources": ["腾讯新闻战报", "网易战报"], "status": "FT", "note": "洲际杯半决赛常规时间 0:0，竞彩按 90 分钟结算"},
     "周六015": {"score": "3:3", "sources": ["ESPN 记分板（FT）", "直播吧战报", "腾讯新闻战报"], "status": "FT"},
     "周六016": {"score": "2:2", "sources": ["betexplorer 德甲赛果页", "ESPN 记分板（FT）", "腾讯新闻战报"], "status": "FT"},
+    "周六017": {"score": "3:0", "sources": ["ESPN 记分板（FT）", "腾讯新闻战报", "网易战报"], "status": "FT", "note": "荷甲第 16 轮，三个进球都在下半场；12-13 10:20 补到第二、三处来源"},
 }
 
 def parse_scores(scores):
