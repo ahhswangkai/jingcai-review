@@ -61,6 +61,13 @@ SCORES = {
     "周日018": {"score": "2:1", "sources": ["ESPN 记分板（FT）", "livescore.com 比分页（FT）"], "status": "FT", "note": "水晶宫 v 曼联；12-13 周日"},
     "周日019": {"score": "1:1", "sources": ["ESPN 记分板（FT）", "livescore.com 比分页（FT）"], "status": "FT", "note": "那不勒斯 v AC米兰；12-13 周日"},
     "周日020": {"score": "1:2", "sources": ["ESPN 记分板（FT）", "livescore.com 比分页（FT）"], "status": "FT", "note": "里昂 v 马赛；12-13 周日"},
+    # 12-14 周一销售日（12-15 08:14 结算，UTC 日期 20261214）
+    "周一001": {"score": "4:0", "sources": ["ESPN 记分板 ned.2（FT）", "livescore.com 比分页（FT）"], "status": "FT", "note": "福伦丹 v 埃因霍温FC；19:55 新开售，未给方向"},
+    "周一002": {"score": "1:2", "sources": ["ESPN 记分板 ita.1（FT）", "livescore.com 比分页（FT）"], "status": "FT", "note": "尤文图斯 v 蒙扎；大冷，尤文主场告负"},
+    "周一003": {"score": "0:0", "sources": ["ESPN 记分板 fra.2（FT）", "livescore.com 比分页（FT）"], "status": "FT", "note": "索肖 v 蒙彼利埃；平"},
+    "周一004": {"score": "2:0", "sources": ["ESPN 记分板 eng.1（FT）", "livescore.com 比分页（FT）"], "status": "FT", "note": "赫尔城 v 热刺；大冷，赫尔城主场取胜"},
+    "周一005": {"score": "1:1", "sources": ["ESPN 记分板 esp.1（FT）", "livescore.com 比分页（FT）"], "status": "FT", "note": "西班牙人 v 塞尔塔；平"},
+    "周一006": {"score": "3:2", "sources": ["ESPN 记分板 por.1（FT）", "livescore.com 比分页（FT）"], "status": "FT", "note": "本菲卡 v 布拉加"},
 }
 
 def parse_scores(scores):

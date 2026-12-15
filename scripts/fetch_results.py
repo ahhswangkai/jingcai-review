@@ -28,7 +28,8 @@ UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/120.0 Safari/537.36")
 LEAGUES = ["eng.1", "ger.1", "esp.1", "ita.1", "fra.1", "ned.1", "por.1",
            "nor.1", "swe.1", "jpn.1", "aus.1", "usa.1", "gre.1", "tur.1",
-           "bel.1", "sui.1", "aut.1", "den.1", "eng.2", "ger.2", "ita.2", "esp.2"]
+           "bel.1", "sui.1", "aut.1", "den.1", "eng.2", "ger.2", "ita.2", "esp.2",
+           "fra.2", "ned.2"]  # 12-15 补：法乙、荷乙凌晨场默认表缺席，曾导致 001/003 只有单源
 
 def espn(date, leagues):
     out = []
