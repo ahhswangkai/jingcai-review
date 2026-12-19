@@ -112,7 +112,7 @@ for m in rows:
             if k in crs and crs[k] not in (None,"-","0"):
                 ps=[m2[(i,j)] for m2 in res["_mat"]]; cells.append((k,float(crs[k]),min(ps),max(ps)))
     top=sorted(cells,key=lambda c:-c[3]*c[1])[:3]
-    print("   比分最优 " + " | ".join(f"{c[0][1:3]}:{c[0][4:6]}@{c[1]:g} EV {c[2]*c[1]*100-100:+.0f}~{c[3]*c[1]*100-100:+.0f}%(p{c[2]*100:.1f}%~{c[3]*100:.1f}%)" for c in top)+f" | 最高口径为正 {sum(1 for c in cells if c[3]*c[1]>1)}/{len(cells)}")
+    print("   比分按 EV 上限排序 " + " | ".join(f"{c[0][1:3]}:{c[0][4:6]}@{c[1]:g} EV {c[2]*c[1]*100-100:+.0f}~{c[3]*c[1]*100-100:+.0f}%(p{c[2]*100:.1f}%~{c[3]*100:.1f}%)" for c in top)+f" | 最高口径为正 {sum(1 for c in cells if c[3]*c[1]>1)}/{len(cells)}")
     print("   " + " ; ".join(info) + (" ｜[注] 主源亚指不足 3 家，'主源中位'口径改用 BE 主流盘口" if (not a5 or a5.get("n",0)<3) else "") + (" ｜[注] " + "；".join(notes) if notes else ""))
     def cell(dd, name, c):
         return {"odds": float(dd[c]), "p_min": min(res[name]), "p_max": max(res[name])} if dd.get(c) and name in res else None

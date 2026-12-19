@@ -122,7 +122,9 @@ def main():
                 break
     if not pool:
         raise RuntimeError("足彩网接口两次查询都没有返回场次")
-    res = {"source": "zgzcw", "issues": sorted(issues), "games": {}}
+    # 记录整批取数完成时间，供赛前两次快照核对顺序。单次调价时间另查 history。
+    res = {"source": "zgzcw", "issues": sorted(issues), "games": {},
+           "fetched_at": _dt.datetime.now().astimezone().isoformat(timespec="seconds")}
     for m in jc:
         no = m["matchNumStr"]
         # 自动配对拿不准时手工指定：ZZ_OVERRIDE="周三001=4669723,周四002=1234567"（等号右边是足彩网场次 ID）
