@@ -2,6 +2,7 @@ import json, sys, math
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # 仓库放到别处也能 import 同目录的 ev_from_500
 from ev_from_500 import cover_over, pois_tot, fit_model, fit_lambda
+from settle import goal_line
 mk=json.load(open(sys.argv[1]))["games"]
 be=json.load(open(sys.argv[2])) if len(sys.argv)>2 and sys.argv[2] not in ("-","") else {}   # "-" = 不用 betexplorer（第55条）
 jc=json.load(open(sys.argv[3]))
@@ -83,14 +84,17 @@ for m in rows:
     bem=(f"{b['median']['h']}/{b['median']['d']}/{b['median']['a']}" if b.get("median") else "未用")
     print(f"\n==== {m['matchNumStr']} {g['home']}v{g['away']} {g['time'][6:]} | λ总 主源={lam5} BE={lamb[0]} | 1X2 主源中位 {g['ouzhi']['h']}/{g['ouzhi']['d']}/{g['ouzhi']['a']} BE中位 {bem} 交易所 {ex5} / {exb[0] if exb else None} | 亚指主让 {a_desc}  BE{'主让' if mainbe and mainbe[0].startswith('-') else '主受让'}{abs(float(mainbe[0])) if mainbe else '-'}(对开插值) 交易所{'主让' if mainbe and mainbe[2] and mainbe[2]['line']>0 else ('主受让' if mainbe and mainbe[2] else '')}{abs(mainbe[2]['line']) if mainbe and mainbe[2] else '-'}" + ("" if b else " ｜[注] 未用 betexplorer（第55条），区间为盘口线±0.25球敏感性"))
     had,hh,ttg,crs=m.get("had") or {},m.get("hhad") or {},m.get("ttg") or {},m.get("crs") or {}
-    gl=int(float(hh.get("goalLine",0)))
+    gl=goal_line(hh.get("goalLine"))
     res={}; info=[]
     for name,x,a,o in variants:
         lh,la,ph,pa,dist,nmax,err=fit_model(x,a,o)
         P=lambda cond: sum(dist[k+nmax] for k in range(-nmax,nmax+1) if cond(k))
         res.setdefault("主胜",[]).append(x["p_h"]); res.setdefault("平",[]).append(x["p_d"]); res.setdefault("客胜",[]).append(x["p_a"])
         z=x["p_d"]+x["p_a"]; y=P(lambda k:k==1)
-        res.setdefault("让胜",[]).append(P(lambda k:k+gl>0)); res.setdefault("让平",[]).append(P(lambda k:k+gl==0)); res.setdefault("让负",[]).append(P(lambda k:k+gl<0))
+        if gl is not None:
+            res.setdefault("让胜",[]).append(P(lambda k:k+gl>0))
+            res.setdefault("让平",[]).append(P(lambda k:k+gl==0))
+            res.setdefault("让负",[]).append(P(lambda k:k+gl<0))
         if gl==-1: res["让负"].append(z)          # 纯1X2口径：主不胜
         if gl==1: res["让胜"].append(x["p_h"]+x["p_d"])   # 让+1：让胜=主不败（纯1X2口径）
         res.setdefault("_mat",[]).append({(i,j):ph[i]*pa[j]*CAL.get((i,j),1.0) for i in range(8) for j in range(8)})
@@ -98,7 +102,12 @@ for m in rows:
     rng=lambda l:(min(l),max(l))
     r2=lambda k,o:f"{rng(res[k])[0]*float(o)*100-100:+.1f}%~{rng(res[k])[1]*float(o)*100-100:+.1f}%"
     print("   胜平负 " + (" | ".join(f"{k}@{had.get(c)} {r2(k,had.get(c))}" for k,c in (("主胜","h"),("平","d"),("客胜","a")) if had.get(c)) or "（本场未开胜平负）"))
-    print(f"   让球{gl:+d} " + " | ".join(f"{k}@{hh.get(c)} {r2(k,hh.get(c))}" for k,c in (("让胜","h"),("让平","d"),("让负","a")) if hh.get(c)))
+    if gl is None:
+        print("   竞彩让球数缺失或无效，待核，跳过让球定价")
+    else:
+        underdog = g["home"] if gl > 0 else g["away"]
+        lower = "让胜" if gl > 0 else "让负"
+        print(f"   竞彩让球{gl:+d}（下盘 {underdog}，{lower}） " + " | ".join(f"{k}@{hh.get(c)} {r2(k,hh.get(c))}" for k,c in (("让胜","h"),("让平","d"),("让负","a")) if hh.get(c)))
     e={}
     for lam in (lam5,lamb[0]):
         if not lam: continue

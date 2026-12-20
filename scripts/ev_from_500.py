@@ -99,6 +99,10 @@ def fit_model(x, a, ou, nmax=10):
 
 
 def main():
+    if __package__:
+        from .settle import goal_line
+    else:
+        from settle import goal_line
     mk = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "/tmp/market_500.json"))
     jc = json.load(open("/tmp/jc_today.json"))
     rows = [m for day in jc["value"]["matchInfoList"] for m in day["subMatchList"]]
@@ -109,19 +113,21 @@ def main():
             print(f"{no} 无市场锚"); continue
         x, a, o = g["ouzhi"], g.get("yazhi"), g.get("daxiao") or {}
         hh, ttg = m.get("hhad") or {}, m.get("ttg") or {}
-        gl = int(float(hh.get("goalLine", 0)))
+        gl = goal_line(hh.get("goalLine"))
         lh, la, ph, pa, dist, nmax, err = fit_model(x, a, o)
         P = lambda cond: sum(dist[k + nmax] for k in range(-nmax, nmax + 1) if cond(k))
-        adj = lambda k: k + gl
-        p_win, p_draw, p_lose = P(lambda k: adj(k) > 0), P(lambda k: adj(k) == 0), P(lambda k: adj(k) < 0)
         ev = lambda p, o_: (p * float(o_) - 1) * 100 if o_ not in (None, "-", 0) else float("nan")
         fitH, fitD, fitA = P(lambda k: k > 0), P(lambda k: k == 0), P(lambda k: k < 0)
         print(f"\n{no} {g['home']}v{g['away']} {g['time']} | 中位 {x['h']}/{x['d']}/{x['a']} P={x['p_h']:.3f}/{x['p_d']:.3f}/{x['p_a']:.3f}"
               f" | 亚指主让{a['line'] if a else '-'} 客覆盖{a['away_cover'] if a else 0:.3f} | 拟合λ主={lh} λ客={la} 总={lh+la:.1f} "
               f"拟合1X2={fitH:.3f}/{fitD:.3f}/{fitA:.3f}")
-        print(f"   竞彩让{gl}: {hh.get('h')}/{hh.get('d')}/{hh.get('a')} → p={p_win:.3f}/{p_draw:.3f}/{p_lose:.3f} "
-              f"EV(让胜/让平/让负)={ev(p_win, hh.get('h')):+.1f}%/{ev(p_draw, hh.get('d')):+.1f}%/{ev(p_lose, hh.get('a')):+.1f}%"
-              f"   [纯1X2口径 主不胜={x['p_d']+x['p_a']:.3f}]")
+        if gl is None:
+            print("   竞彩让球数缺失或无效，待核，跳过让球定价")
+        else:
+            p_win, p_draw, p_lose = P(lambda k: k + gl > 0), P(lambda k: k + gl == 0), P(lambda k: k + gl < 0)
+            print(f"   竞彩让{gl:+d}: {hh.get('h')}/{hh.get('d')}/{hh.get('a')} → p={p_win:.3f}/{p_draw:.3f}/{p_lose:.3f} "
+                  f"EV(让胜/让平/让负)={ev(p_win, hh.get('h')):+.1f}%/{ev(p_draw, hh.get('d')):+.1f}%/{ev(p_lose, hh.get('a')):+.1f}%"
+                  f"   [纯1X2口径 主不胜={x['p_d']+x['p_a']:.3f}]")
         had = m.get("had") or {}
         print(f"   胜平负 {had.get('h')}/{had.get('d')}/{had.get('a')} → EV={ev(x['p_h'], had.get('h')):+.1f}%/{ev(x['p_d'], had.get('d')):+.1f}%/{ev(x['p_a'], had.get('a')):+.1f}%")
         if ttg:

@@ -7,15 +7,16 @@
 
 票单格式（json 列表）：
   {"name": "主票", "stake_per_bet": 2,
-   "legs": [{"match": "周日009", "pool": "hhad", "picks": {"h": 2.56}},
-            {"match": "周日022", "pool": "hhad", "picks": {"a": 2.75}}]}
+   "legs": [{"match": "周日009", "pool": "hhad", "goalLine": 1, "picks": {"h": 2.56}},
+            {"match": "周日022", "pool": "hhad", "goalLine": -1, "picks": {"a": 2.75}}]}
   picks = 选项->竞彩赔率；多选项即复式（每组合2元）
+  hhad 必填竞彩 hhad.goalLine，正数为主队受让。整日统计用 hhad_day.py。
 
 双源纪律（2026-12-07 马竞5:4中间比分事故后立的规矩）：
   - sources < 2 或 status != FT 的场次一律标 [未确认]，不出正式结算
   - 波胆类玩法（ttg/crs）对分钟级数据极敏感，禁止用直播中间比分结算
 """
-import json, sys
+import json, re, sys
 from itertools import product
 
 # ===== 当天终场比分（手工填写区）=====
@@ -73,13 +74,41 @@ SCORES = {
 def parse_scores(scores):
     out = {}
     for k, v in scores.items():
-        try:
-            h, a = map(int, v["score"].split(":"))
-        except Exception:
-            out[k] = None; continue
-        ok = v.get("status") == "FT" and len(set(v.get("sources", []))) >= 2
+        match = re.fullmatch(r"\s*(\d+)\s*:\s*(\d+)\s*", str(v.get("score"))) if isinstance(v, dict) else None
+        if not match:
+            out[k] = None
+            continue
+        h, a = map(int, match.groups())
+        sources = v.get("sources")
+        names = {s.strip().casefold() for s in sources if isinstance(s, str) and s.strip()} if isinstance(sources, list) else set()
+        ok = v.get("status") == "FT" and len(names) >= 2
         out[k] = (h, a, ok)
     return out
+
+
+def goal_line(value):
+    """竞彩主队让球数。接受带符号的整数及等值小数，缺失或无效时不猜。"""
+    match = re.fullmatch(r"([+-]?[0-9]+)(?:\.0+)?", str(value).strip())
+    return (int(match[1]) or None) if match else None
+
+
+def classify_hhad(gl, h, a):
+    """返回（官方赛果、复盘归类、细分）。让平归入上盘，票据仍只按官方赛果判定。"""
+    line = goal_line(gl)
+    if line is None:
+        raise ValueError("竞彩 hhad.goalLine 必须是非零整数")
+    if not all(type(x) is int and x >= 0 for x in (h, a)):
+        raise ValueError("主客进球数必须是非负整数")
+    margin = h + line - a
+    if margin == 0:
+        return "让平", "上盘", "让平"
+    result = "让胜" if margin > 0 else "让负"
+    if (margin > 0) != (line > 0):
+        return result, "上盘", "打穿"
+    diff = h - a if line > 0 else a - h
+    cause = "受让方直接赢球" if diff > 0 else "原始平局" if diff == 0 else "小负赢盘"
+    return result, "下盘", cause
+
 
 def judge(pool, pick, gl, h, a):
     """单选项命中判定。gl=让球线（加到主队）"""
@@ -87,8 +116,8 @@ def judge(pool, pick, gl, h, a):
         m = h - a
         return {"h": m > 0, "d": m == 0, "a": m < 0}[pick]
     if pool == "hhad":
-        m = (h + gl) - a
-        return {"h": m > 0, "d": m == 0, "a": m < 0}[pick]
+        result, _, _ = classify_hhad(gl, h, a)
+        return result == {"h": "让胜", "d": "让平", "a": "让负"}[pick]
     if pool == "ttg":
         t = h + a
         return pick == f"s{min(t, 7)}"
@@ -109,13 +138,14 @@ def settle_ticket(t, scores):
     unconfirmed = []
     for leg in legs:
         sc = scores.get(leg["match"])
-        if sc is None or not sc[2]:
+        gl = goal_line(leg.get("goalLine")) if leg["pool"] == "hhad" else None
+        if sc is None or not sc[2] or (leg["pool"] == "hhad" and gl is None):
             unconfirmed.append(leg["match"])
-        h, a = (sc[0], sc[1]) if sc else (None, None)
-        gl = leg.get("goalLine", -1)
+            continue
+        h, a = sc[:2]
         hits = []
         for pick, odd in leg["picks"].items():
-            if sc and sc[2] and judge(leg["pool"], pick, gl, h, a):
+            if judge(leg["pool"], pick, gl, h, a):
                 hits.append((pick, odd))
         combos.append(hits)
     if unconfirmed:

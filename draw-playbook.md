@@ -48,6 +48,12 @@
 
 第 5 步按同侧让幅的绝对值比较，主让和客让同理。退至平手算退盘，跨零换边、升盘、缺初盘或现盘均不过关。
 
+### 赛前复查（原 88）
+
+候选清单之外，单列需要重新核对的对阵。初盘或上次至今退盘时，对照 0:0、1:1、2:2、3:3 的相对权重，逐队检验能否破门、再进一球。让方胜赔连续两段上升且最近两次同线受让方降水时，分开报告弱队不败、平局、弱队直接获胜，核对弱队能否创造第二次得分机会。两项同时触发时分别作答。
+
+上次五步全过、本次落选时，列出未过步骤和前后去水平局概率的百分点变化。检查条件比分是否仍成立。缺上次竞彩快照不能用本次竞彩价代替。复查不参与五步计算、不自动改方向，复盘按赛前明确写出的判断结算。
+
 ### 1.2 卡步比较：归一化超标幅度
 
 同样卡 N 步时，比较"补齐需要多少变动"，而不是凭感觉挑。对每项不达标指标算 `max(0, 实测−门槛)/门槛`，累加，越小越贴近通过。
@@ -165,6 +171,7 @@ python3 fetch_jc.py had,hhad,ttg,crs,hafu /tmp/jc.json
 python3 fetch_zgzcw.py /tmp/market.json /tmp/jc.json
 python3 draw_scan.py /tmp/market.json /tmp/jc.json 周日          # 五步严格通过/淘汰
 python3 draw_scan.py /tmp/market.json /tmp/jc.json 周日 --fit     # 追加 DC 定价层核对
+python3 draw_scan.py /tmp/market.json /tmp/jc.json 周日 --previous /tmp/earlier-market.json --previous-jc /tmp/earlier-jc.json
 ```
 
 脚本只输出结构性筛选结果与证据链。按本 skill 边界，**不产出投注单、不串关、不下注**。

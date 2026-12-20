@@ -3,7 +3,10 @@ import io
 import unittest
 from contextlib import redirect_stdout
 
-from scripts.check_preview import check_draft, check_order, market_checks, parse_score, score_checks
+from scripts.check_preview import (
+    POOL_KEYS, check_draft, check_order, market_checks, matched_scores, parse_score,
+    score_checks, score_weights, totals_check,
+)
 
 
 class PreviewTest(unittest.TestCase):
@@ -18,7 +21,30 @@ class PreviewTest(unittest.TestCase):
     def test_two_clean_sheets_need_a_scoring_scenario(self):
         report = " ".join(score_checks((1, 0), (0, 0)))
         self.assertIn("客队破门", report)
+        self.assertIn("两队为何都难破门", report)
         self.assertNotIn("客队被零封", report)
+
+    def test_score_weights_include_other_outcomes_and_handle_ties(self):
+        self.assertEqual(len(set(POOL_KEYS)), 31)
+        crs = dict.fromkeys(POOL_KEYS, "20")
+        crs.update(s01s01="10", s01s02="10", s00s00f="1", updateTime="09:30")
+        report = score_weights(crs, (1, 2), (0, 0))
+        for item in ("1:2 6.1%（第1）", "0:0 3.0%（第3）", "1:0", "0:1", "1:1 6.1%（第1）"):
+            self.assertIn(item, report)
+        self.assertIn("4:4未单列", score_weights(crs, (4, 4), (2, 1)))
+        for bad in (None, "-", 0, "NaN"):
+            crs["s1sa"] = bad
+            self.assertNotIn("%", score_weights(crs, (1, 1), (0, 0)))
+
+    def test_score_pool_requires_unique_date_and_time(self):
+        m = dict(matchNumStr="周五007", matchDate="2026-12-19", matchTime="01:00:00", crs={"s00s00": 15})
+        rows = [dict(m, matchDate="2026-12-26")]
+        jc = {"value": {"matchInfoList": [{"subMatchList": rows}]}}
+        self.assertIsNone(matched_scores(jc, "周五007", self.game))
+        rows.append(m)
+        self.assertEqual(matched_scores(jc, "周五007", self.game), m["crs"])
+        rows.append(m)
+        self.assertIsNone(matched_scores(jc, "周五007", self.game))
 
     def test_malformed_or_duplicate_scores(self):
         self.assertEqual(parse_score(" 1：2 "), parse_score("1-2"))
@@ -53,6 +79,28 @@ class PreviewTest(unittest.TestCase):
         report = "\n".join(market_checks(self.game, self.old))
         self.assertIn("退盘，不比较水位差", report)
         self.assertNotIn("主水-0.040", report)
+
+    def test_totals_water_only_on_same_main_line(self):
+        self.game["daxiao"] = {"2.5": {"n": 3}, "2.75": {"n": 12, "over": .9, "under": 1}}
+        self.old["daxiao"] = {"2.75": {"n": 13, "over": 1, "under": .85}}
+        report = totals_check(self.game, self.old)
+        self.assertIn("本次2.75球（12家）大/小水 0.9/1", report)
+        self.assertIn("同盘大水-0.100，小水+0.150", report)
+        self.assertNotIn("%", report)
+        self.old["daxiao"]["2.75"].pop("under")
+        self.assertIn("小水缺价", totals_check(self.game, self.old))
+        self.old["daxiao"]["3.0"] = {"n": 14, "over": .99, "under": .85}
+        self.assertIn("降盘，不比较水位差", totals_check(self.game, self.old))
+        self.assertIn("升盘，不比较水位差", totals_check(self.old, self.game))
+        self.assertNotIn("同盘", totals_check(self.game, self.old))
+
+    def test_totals_tie_missing_and_wrong_match(self):
+        self.assertIn("主盘缺失", totals_check(self.game))
+        self.game["daxiao"] = {"2.5": {"n": 4}, "3": {"n": 4}}
+        self.old["daxiao"] = {"2.5": {"n": 8, "over": .9, "under": .9}}
+        self.assertIn("家数并列", totals_check(self.game, self.old))
+        self.assertIn("变动未知", totals_check(self.game, self.old))
+        self.assertNotIn("上次", totals_check(self.game, dict(self.old, fid="02")))
 
     def test_missing_or_mismatched_previous_snapshot(self):
         self.assertIn("最近变化未知", market_checks(self.game)[-1])

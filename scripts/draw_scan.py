@@ -2,17 +2,21 @@
 """平局五步结构筛选（规则库第 70 条 / draw-playbook.md §1）。
 
 用法:
-    python3 draw_scan.py <市场json> <竞彩json> [周日] [--fit]
+    python3 draw_scan.py <市场json> <竞彩json> [周日] [--previous 上次市场.json --previous-jc 上次竞彩.json] [--fit]
 
 输入与每日流程一致:
     python3 fetch_jc.py had,hhad,ttg,crs,hafu /tmp/jc.json
     python3 fetch_zgzcw.py /tmp/market.json /tmp/jc.json
 
-默认只做五步硬门槛的「通过 / 卡在哪一步」清单；加 --fit 才跑
+五步筛选和第 88 条复查分开输出。加 --fit 才跑
 Dixon-Coles 定价层核对（网格搜索较慢，第 71 条）。
 脚本只输出结构性筛选结果与证据链，不产出投注单、不串关、不下注。
 """
-import sys, json, math
+import argparse
+import json
+import math
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 DAY_DEFAULT = None
 RHO = -0.10
@@ -48,6 +52,124 @@ def line_change(first_line, line):
     if first_line * line < 0:
         return '换边'
     return '退盘' if abs(line) < abs(first_line) else '升盘'
+
+
+def same_match(game, prior):
+    if not prior:
+        return False
+    if game.get("fid") and prior.get("fid") and str(game["fid"]) != str(prior["fid"]):
+        return False
+    return all(game.get(k) and game[k] == prior.get(k) for k in ("home", "away", "time"))
+
+
+def check_order(current, previous):
+    if previous.get("source") != current.get("source"):
+        raise ValueError("两次快照的市场来源不一致")
+    now, then = current.get("fetched_at"), previous.get("fetched_at")
+    if now and then:
+        try:
+            if datetime.fromisoformat(then) >= datetime.fromisoformat(now):
+                raise ValueError("上次快照须早于本次")
+        except TypeError as error:
+            raise ValueError("两次取数时间的时区格式不一致") from error
+        print(f"快照 {then} → {now}")
+    else:
+        print("旧快照缺取数时间，按传入顺序对照，请核对时间")
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _snapshot_time(text):
+    """无时区的官方更新时间按北京时间解释。"""
+    dt = datetime.fromisoformat(text)
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone(timedelta(hours=8)))
+
+
+def add_snapshot_args(parser):
+    parser.add_argument("--previous", type=Path, help="同源上次市场快照")
+    parser.add_argument("--previous-jc", type=Path, help="对应上次的竞彩快照，用于核对候选变化")
+
+
+def previous_snapshot(args, market):
+    if not args.previous:
+        if args.previous_jc:
+            raise ValueError("--previous-jc 须配合 --previous")
+        return {}, {}
+    previous = load(args.previous)
+    check_order(market, previous)
+    games = previous["games"]
+    if not args.previous_jc:
+        print("缺上次竞彩快照，不判断上次是否通过五步")
+        return games, {}
+    previous_jc = load(args.previous_jc)
+    update = previous_jc["value"].get("lastUpdateTime")
+    if update and previous.get("fetched_at"):
+        if _snapshot_time(update) > _snapshot_time(previous["fetched_at"]):
+            print("上次竞彩更新时间晚于市场取数，请核实两份快照是否配套")
+    old_rows = build(games, previous_jc, args.day)
+    return games, {r["num"]: r for r in old_rows}
+
+
+def review_points(game, prior=None, row=None, prior_row=None):
+    """第 88 条。复查项只说明需复核的问题，不能改写五步结果或概率。"""
+    if not same_match(game, prior):
+        prior, prior_row = {}, None
+    ah, old = game.get("yazhi") or {}, prior.get("yazhi") or {}
+    line, last = number(ah.get("line")), number(old.get("line"))
+    opening = number(game.get("first_ah_line"))
+    points = {}
+    retreats = [f"{name}{'主让' if start > 0 else '客让'}{abs(start):g}→{abs(line):g}"
+                for name, start in (("初盘", opening), ("上次", last))
+                if line_change(start, line) == "退盘"]
+    if retreats:
+        points["退盘"] = "、".join(retreats) + "，复核平局，包括双方进球的情形"
+
+    # 最近两次必须同线。平手没有受让方，客让时交换胜赔和水位的读取方向。
+    if line and line == last:
+        side, index, water, label = ("h", 0, "aw", "主") if line > 0 else ("a", 2, "hw", "客")
+        first = game.get("first_1x2") or []
+        start = number(first[index]) if len(first) == 3 else None
+        before, now = (number((g.get("ouzhi") or {}).get(side)) for g in (prior, game))
+        old_water, new_water = number(old.get(water)), number(ah.get(water))
+        if (None not in (start, before, now, old_water, new_water)
+                and 1 < start < before < now and old_water > new_water > 0):
+            points["冷胜"] = (f"{label}胜赔{start:g}→{before:g}→{now:g}，"
+                              f"受让方水位{old_water:g}→{new_water:g}，另查受让方直接赢球的条件")
+
+    if prior_row and prior_row["candidate"] and row and not row["candidate"]:
+        prev, cur = prior_row["pd"], row["pd"]
+        failed = "、".join(str(k) for k, (ok, _) in row["gates"].items() if not ok)
+        points["落选"] = (f"上次五步通过，本次未过第{failed}步，"
+                          f"平局去水{prev:.1%}→{cur:.1%}（{(cur-prev)*100:+.2f}个百分点）")
+    return points
+
+
+def match_review(num, game, rows, previous, old_rows, compare_gates):
+    """两个入口共用相同的缺数与跨场检查，数据缺失不当作候选落选。"""
+    if not game:
+        return {"缺数": "缺本场市场数据，核实对阵与时间，已开赛场次保留原稿"}
+    prior = previous.get(num)
+    points = review_points(game, prior, rows.get(num), old_rows.get(num))
+    if num not in rows:
+        points["缺数"] = "本次五步无法核对，检查竞彩场次、开球时间和报价"
+    elif compare_gates and same_match(game, prior) and num not in old_rows:
+        points["缺数"] = "上次五步无法核对，检查上次竞彩快照，不推断落选"
+    return points
+
+
+def outcome_split(game):
+    """按胜平负市场列出两队中胜率较低一方的两种不败结果。"""
+    oz = game.get("ouzhi") or {}
+    ph, pd, pa = (number(oz.get(k)) for k in ("p_h", "p_d", "p_a"))
+    if (not all(p is not None and 0 < p < 1 for p in (ph, pd, pa))
+            or not math.isclose(ph + pd + pa, 1, abs_tol=.001)):
+        return "胜平负去水数据不足，不能拆分不败"
+    if ph == pa:
+        return f"主胜、客胜各{ph:.1%}，平局{pd:.1%}，不区分强弱"
+    side, weak = ("主", ph) if ph < pa else ("客", pa)
+    return f"市场去水 {side}队不败{weak+pd:.1%}，其中平局{pd:.1%}、{side}胜{weak:.1%}"
 
 
 def dew3(h, d, a):
@@ -225,17 +347,20 @@ def _print_row(o):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    fit = '--fit' in sys.argv
-    if len(args) < 2:
-        print(__doc__)
-        sys.exit(1)
-    with open(args[0], encoding='utf-8') as f:
-        mk = json.load(f)['games']
-    with open(args[1], encoding='utf-8') as f:
-        jc = json.load(f)
-    day = args[2] if len(args) > 2 else DAY_DEFAULT
-    out = build(mk, jc, day)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("market", type=Path)
+    parser.add_argument("jc", type=Path)
+    parser.add_argument("day", nargs="?", default=DAY_DEFAULT)
+    parser.add_argument("--fit", action="store_true", help="追加 Dixon-Coles 定价核对")
+    add_snapshot_args(parser)
+    args = parser.parse_args()
+    try:
+        market, jc, day = load(args.market), load(args.jc), args.day
+        mk = market["games"]
+        previous, old_rows = previous_snapshot(args, market)
+        out = build(mk, jc, day)
+    except (ValueError, OSError, KeyError) as error:
+        parser.error(str(error))
     print(f"销售日 {day or '全部'} | 可评场次 {len(out)}")
     print("门槛(第70条): 1差≤0.08&亚盘≤0.25 2弱方≥28%&平≥26% "
           "3比值≥1.5&期望≥2.2 4主盘≤2.5&主盘大球P<0.50 5平赔未上调&≤5.00&初终一致或退盘")
@@ -251,7 +376,24 @@ def main():
         for o in failed_rows:
             _print_row(o)
 
-    if fit:
+    print("\n=== 赛前复查（不改变五步结果）===")
+    rows = {o["num"]: o for o in out}
+    count = 0
+    for num, game in mk.items():
+        if day and not num.startswith(day):
+            continue
+        points = match_review(num, game, rows, previous, old_rows, args.previous_jc)
+        if points:
+            count += 1
+            print(f"{num} {game['home']} vs {game['away']}  {outcome_split(game)}")
+            for key, detail in points.items():
+                print(f"  {key}  {detail}")
+    if not count:
+        print("现有数据未触发复查")
+    if not args.previous:
+        print("缺上次快照，未检查连续升赔与候选落选")
+
+    if args.fit:
         print("\n=== 定价层核对（第 71 条，不改变候选结果）===")
         print("场次 去水平% 竞彩去水平% DC平% 竞彩平SP 去水公平赔 折价%")
         for o in out:
@@ -266,7 +408,7 @@ def main():
                   f"{(o['jc_d']/o['fair']-1)*100:+6.1f}")
         print("说明: 竞彩折价为负且 DC平%≈去水平% 时，市场已隐含低比分修正，不存在可捡的差。")
 
-    print("\n只输出结构性筛选结果与证据链；不产出投注单、不串关、不下注。")
+    print("\n仅输出筛选和复查依据，复查不计预测命中。")
 
 
 if __name__ == '__main__':
