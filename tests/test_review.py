@@ -50,6 +50,8 @@ class ReviewTest(unittest.TestCase):
             self.now["first_ah_line"] = sign * .75
             self.now["yazhi"]["line"] = sign * .5
             self.assertIn("退盘", review_points(self.now))
+            self.assertIn("受让方直接赢球", review_points(self.now)["退盘"])
+            self.assertIn("同线水位", review_points(self.now)["退盘"])
             self.now["first_ah_line"] = sign * .25
             self.old["yazhi"]["line"] = sign * .75
             self.assertEqual(set(review_points(self.now, self.old)), {"退盘"})
@@ -94,6 +96,46 @@ class ReviewTest(unittest.TestCase):
                                                       reviews={"周六006": notes}))
             self.assertTrue(check_preview.check_draft("周六006", ["主胜", "2:0", "1:1"], None,
                                                      reviews={}))
+
+    def test_same_margin_requires_its_own_review_at_final_only(self):
+        num = "周一001"
+        for pick, label in [
+            (["主胜", "2:1", "1:0"], "主队净胜1球"),
+            (["客胜", "0:2", "1:3"], "客队净胜2球"),
+            (["平", "0:0", "1:1"], "平局"),
+        ]:
+            row = {"candidate": True}
+            with self.subTest(pick=pick), redirect_stdout(io.StringIO()) as log:
+                self.assertTrue(check_preview.check_draft(num, pick, row))
+                self.assertIn("两组都要求" + label, log.getvalue())
+                for invalid in [None, " ", True]:
+                    notes = {num: {"净胜差": invalid, "进球": "已核对"}}
+                    self.assertFalse(check_preview.check_draft(num, pick, row, reviews=notes))
+                notes = {num: {"净胜差": "已对照小一球、大一球及共同失效条件"}}
+                self.assertTrue(check_preview.check_draft(num, pick, row, reviews=notes))
+
+    def test_margin_review_preserves_existing_checks(self):
+        num = "周一001"
+        pick = ["主胜", "2:1", "1:0"]
+        points = {"退盘": "查双方进球和平局"}
+        with redirect_stdout(io.StringIO()):
+            for key in ["净胜差", "退盘"]:
+                self.assertFalse(check_preview.check_draft(num, pick, None, points=points,
+                                                          reviews={num: {key: "已核对"}}))
+            both = {num: {"净胜差": "比较其他赛果", "退盘": "已核对双方机会"}}
+            self.assertTrue(check_preview.check_draft(num, pick, None, points=points, reviews=both))
+            self.assertFalse(check_preview.check_draft(num, ["平", "1:1", "2:2"], None, reviews=both))
+            for other in ["1:2", "4:2"]:
+                self.assertTrue(check_preview.check_draft(num, ["主胜", "2:1", other], None, reviews={}))
+
+    def test_same_margin_shows_alternatives_without_rewriting_picks(self):
+        for pair in [((2, 1), (1, 0)), ((1, 2), (0, 1)), ((1, 1), (2, 2))]:
+            alt = check_preview.comparison_scores(*pair)
+            diff = pair[0][0] - pair[0][1]
+            self.assertTrue({diff - 1, diff + 1} <= {h - a for h, a in alt})
+            self.assertTrue({(2, 1), (1, 2), (1, 1)} <= set(alt).union(pair))
+            self.assertTrue(set(alt).isdisjoint(pair))
+            self.assertEqual(len(alt), len(set(alt)))
 
     def test_previous_jc_only_used_for_previous_gates(self):
         num = "周六005"

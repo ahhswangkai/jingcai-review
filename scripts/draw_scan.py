@@ -8,7 +8,7 @@
     python3 fetch_jc.py had,hhad,ttg,crs,hafu /tmp/jc.json
     python3 fetch_zgzcw.py /tmp/market.json /tmp/jc.json
 
-五步筛选和第 88 条复查分开输出。加 --fit 才跑
+五步筛选和第 88、91 条复查分开输出。加 --fit 才跑
 Dixon-Coles 定价层核对（网格搜索较慢，第 71 条）。
 脚本只输出结构性筛选结果与证据链，不产出投注单、不串关、不下注。
 """
@@ -113,7 +113,7 @@ def previous_snapshot(args, market):
 
 
 def review_points(game, prior=None, row=None, prior_row=None):
-    """第 88 条。复查项只说明需复核的问题，不能改写五步结果或概率。"""
+    """第 88、91 条。复查项只说明需复核的问题，不能改写五步结果或概率。"""
     if not same_match(game, prior):
         prior, prior_row = {}, None
     ah, old = game.get("yazhi") or {}, prior.get("yazhi") or {}
@@ -124,7 +124,8 @@ def review_points(game, prior=None, row=None, prior_row=None):
                 for name, start in (("初盘", opening), ("上次", last))
                 if line_change(start, line) == "退盘"]
     if retreats:
-        points["退盘"] = "、".join(retreats) + "，复核平局，包括双方进球的情形"
+        points["退盘"] = ("、".join(retreats) + "，分查平局、受让方直接赢球的条件，"
+                         "核对退盘后同线水位和正式首发，未核实的标明")
 
     # 最近两次必须同线。平手没有受让方，客让时交换胜赔和水位的读取方向。
     if line and line == last:

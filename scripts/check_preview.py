@@ -48,8 +48,14 @@ SCORE_KEYS = {(i, j): f"s{i:02d}s{j:02d}"
 POOL_KEYS = (*SCORE_KEYS.values(), "s1sh", "s1sd", "s1sa")
 
 
+def shared_margin(first, second):
+    """按主队进球减客队进球比较。共同为 0 时也要复核。"""
+    margin = first[0] - first[1]
+    return margin if margin == second[0] - second[1] else None
+
+
 def comparison_scores(first, second):
-    """只变动两组共同固定的一方，保留对手原进球数。"""
+    """对照固定进球数和固定净胜差两类共同假设。"""
     scores = []
     for side in (0, 1):
         if first[side] != second[side]:
@@ -58,6 +64,12 @@ def comparison_scores(first, second):
             if goals >= 0:
                 for h, a in (first, second):
                     scores.append((goals, a) if side == 0 else (h, goals))
+    if shared_margin(first, second) is not None:
+        for h, a in (first, second):
+            scores.extend(((h + 1, a), (h, a + 1)))
+        # 单球小胜以外也检查打平与另一方取胜，不改动原比分。
+        if first[0] != first[1]:
+            scores.extend(((1, 1), (first[1], first[0])))
     if (0, 0) in (first, second):
         scores.extend(((1, 0), (0, 1), (1, 1)))
     return [s for s in dict.fromkeys(scores) if s not in (first, second)]
@@ -203,6 +215,11 @@ def check_draft(num, draft, row, crs=None, *, points=None, reviews=None):
     required = dict(points or {})
     if any(x == y for x, y in zip(first, second)):
         required["进球"] = "解释为何保留同一队的固定球数，写明一起落空的条件，或重选备选"
+    margin = shared_margin(first, second)
+    if margin is not None:
+        label = "平局" if margin == 0 else ("主队" if margin > 0 else "客队") + f"净胜{abs(margin)}球"
+        required["净胜差"] = (f"两组都要求{label}。比较净胜差增减一球及其他赛果，"
+                              "说明保留依据和共同落空条件，或更换备选")
     for key, detail in required.items():
         print(f"  复查「{key}」{detail}")
     weights = score_weights(crs, first, second, compare_draws="退盘" in required or "落选" in required)
@@ -240,7 +257,7 @@ def main():
     parser.add_argument("day", help="销售日，如周五")
     parser.add_argument("draft", type=Path, help='如 {"周五006":["主胜","2:1","3:1"]}')
     add_snapshot_args(parser)
-    parser.add_argument("--final", type=Path, help='定稿复核记录，如 {"周五006":{"进球":"保留依据和失效条件"}}')
+    parser.add_argument("--final", type=Path, help='按复查项填写定稿记录，如 {"周五006":{"净胜差":"保留依据和失效条件"}}')
     args = parser.parse_args()
     try:
         market, jc, draft = map(load, (args.market, args.jc, args.draft))
